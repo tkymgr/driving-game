@@ -1,0 +1,17 @@
+Kenney 3D assets used in Drive Playground — CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+City Kit (Suburban) 2.0 — building-type-a, building-type-h, building-type-k and colormap
+https://kenney.nl/assets/city-kit-suburban
+Creator's download: https://opengameart.org/node/121255
+The original pack notice is in suburban/LICENSE.txt.
+
+City Kit (Roads) — light-curved, traffic-light, road-sign-stop
+https://kenney.nl/assets/city-kit-roads
+The GLBs with embedded textures are from the CC0 mirror at:
+https://github.com/Hidencod/tge-assets/tree/910146fb1a9e598f9eafd3bf0fa6ef8294d5f693/packs/city-kit-roads
+
+Car Kit 3.1 — sedan, delivery, ambulance and colormap
+https://kenney.nl/assets/car-kit
+Creator's download: https://opengameart.org/content/car-kit
+The original pack notice is in car/LICENSE.txt.
