@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "おうちのくるま｜ドライブひろば",
+  "short_name": "ドライブひろば",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c4dfe0",
+  "theme_color": "#f6f4eb",
+  "icons": [
+    { "src": "icons/car-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/car-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
