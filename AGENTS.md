@@ -12,3 +12,11 @@
 - `npm run check` を実行し、変更に応じてChromeで実際の運転を確認してください。未検証のジャンプ・音・実機動作を成功扱いしないでください。
 - 実際の検証結果は `docs/CODEX_HANDOFF.md` に記録します。
 - ZIPからnode_modules、dist、.git、.openai、認証情報、大容量の元GLBを除きます。
+
+## development-flow の実行
+
+このプロジェクトで flow を使うときは、必ずリポジトリのルートで、すべてのコマンドの先頭に `direnv exec .` を付けます。開始・再開・状態確認・バックグラウンド起動・公開など、すべての工程が対象です。direnv が自動で読み込まれる環境でも省略しません。
+
+```sh
+direnv exec . python3 "${CODEX_HOME:-$HOME/.codex}/skills/development-flow/scripts/flow.py" list
+```
