@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f4eb" />
+    <meta name="description" content="おうちのくるまで、はたを あつめて、自由にあそぶ3Dドライブ広場。" />
+    <title>おうちのくるま｜ドライブひろば</title>
+    <link rel="icon" href="./icons/car.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/car-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+  </head>
+  <body>
+    <main class="playground showcase" hidden>
+      <div class="world-viewport">
+        <canvas class="world"></canvas>
+        <div class="preview-area" aria-hidden="true"></div>
+      </div>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"
+            ><svg viewBox="0 0 40 40">
+              <path d="M7 25v-9h18l8 7v6H7zM11 16v-5h13l1 5" />
+              <circle cx="13" cy="29" r="3" />
+              <circle cx="28" cy="29" r="3" /></svg
+          ></span>
+          <div>
+            <span class="eyebrow">MY LITTLE DRIVE</span>
+            <h1>おうちのくるま<span>ドライブひろば</span></h1>
+          </div>
+        </div>
+        <div class="place">
+          <span class="live-dot"></span>じゆうに あそぼう
+        </div>
+        <span class="game-version"></span>
+        <nav aria-label="あそびのメニュー" class="menu">
+          <button class="tool" aria-label="ひとやすみ">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+            <span>ひとやすみ</span>
+          </button>
+        </nav>
+      </header>
+      <section class="play-note" aria-label="ひろばの遊び方">
+        <span class="note-number">01 / FREE DRIVE</span>
+        <h2>まちを はしろう。<br />きょうは どこへ？</h2>
+        <p>やじるしを たよりに、<br />はたを 3つ みつけよう。</p>
+        <span class="tag">じかんせいげん なし</span>
+      </section>
+      <aside class="map-card" aria-label="まちのちず">
+        <div class="map-title"><span>まちのちず</span><span>N ↑</span></div>
+        <svg viewBox="-145 -145 290 290" role="img" aria-label="道路と現在の車の位置">
+          <rect x="-5000" y="-5000" width="10000" height="10000" fill="#c9dfbf" />
+          <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <path class="local" stroke="#8a9a99" stroke-width="5" />
+            <path class="main" stroke="#6f8486" stroke-width="9" />
+          </g>
+          <g class="flags"></g>
+          <circle cx="0" cy="0" r="8" fill="#ef7959" stroke="#fff" stroke-width="3" />
+        </svg>
+        <span class="map-caption"><i></i> いま ここ</span>
+      </aside>
+      <div class="map-loading" role="status">
+        <span></span>
+        <button>スタートに もどる</button>
+      </div>
+      <div class="feedback challenge-hud">
+        <div class="challenge-counts" role="status">
+          <span>はた <b></b></span><span>ころんだ <b></b></span>
+        </div>
+        <div class="flag-hint">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5" /></svg>
+          <span></span>
+        </div>
+        <div class="challenge-message"></div>
+      </div>
+      <div class="driving-hud">
+        <div class="center-hud">
+          <div class="speed"><strong></strong><span>km/h</span></div>
+          <button class="speed-cycle">
+            <span>きりかえ</span>
+            <strong><small>MAX</small> <span class="limit"></span></strong>
+            <span class="speed-dots" aria-hidden="true"> </span>
+          </button>
+          <span class="keyboard-hint">WASD / やじるし ・ SPACE でブレーキ</span>
+        </div>
+        <button type="button" class="joypad steer-pad" aria-label="ハンドル：左右にたおして曲がる">
+          <svg class="steering-arrows" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M20 43l-7 7 7 7M80 43l7 7-7 7" />
+          </svg>
+          <span class="steering-thumb" aria-hidden="true">
+            <svg viewBox="0 0 40 40">
+              <circle cx="20" cy="20" r="16" />
+              <path d="M5 17Q20 12 35 17M5 18Q18 19 18 35M35 18Q22 19 22 35" />
+              <circle cx="20" cy="20" r="2" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+        </button>
+        <button type="button" class="joypad drive-pad" aria-label="上にたおしてすすむ、下にたおしてバック">
+          <span class="drive-label forward" aria-hidden="true">すすむ</span>
+          <span class="drive-label backward" aria-hidden="true">バック</span>
+          <span class="steering-thumb" aria-hidden="true">
+            <svg viewBox="0 0 40 40">
+              <path d="M20 5v30M11 14l9-9 9 9M11 26l9 9 9-9" />
+            </svg>
+          </span>
+        </button>
+      </div>
+      <div class="bottom-line">
+        <span>おうちのくるまで、ちいさな だいぼうけん。</span><span><b></b> かい ぶつかった！</span>
+      </div>
+      <div class="start-shade">
+        <section class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+          <div class="game-update" role="status">
+            <span></span>
+            <button type="button"></button>
+          </div>
+          <h2 id="welcome-title"></h2>
+          <div class="settings-groups">
+            <fieldset class="speed-options">
+              <legend>くるまの スピード</legend>
+              <div id="speed-limit" class="speed-choices"></div>
+            </fieldset>
+            <fieldset class="speed-options">
+              <legend>こわれない もの</legend>
+              <div id="accident-chance" class="speed-choices"></div>
+            </fieldset>
+            <fieldset class="speed-options">
+              <legend>まちの くるまの かず</legend>
+              <div id="traffic-count" class="speed-choices"></div>
+            </fieldset>
+          </div>
+          <button class="pause-action settings-back">ひとやすみに もどる</button>
+          <div class="car-choices" role="group" aria-label="くるまを えらぶ"></div>
+          <p class="instructions"></p>
+          <p class="load-error" role="alert"></p>
+          <button class="start-button">
+            <span></span><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+          </button>
+          <div class="pause-actions">
+            <button id="reset" class="pause-action">くるまを もどす</button>
+            <button id="retry" class="pause-action">べつの ばしょから</button>
+            <button id="sound" class="pause-action"></button>
+            <button id="settings" class="pause-action">せってい</button>
+          </div>
+          <div class="map-source">
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+              >© OpenStreetMap contributors</a
+            >
+            <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener"
+              >国土地理院の標高タイルを加工</a
+            >
+            <a download>地図データ</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

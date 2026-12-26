@@ -1,0 +1,64 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import type {MinaminoMap} from '../src/game/minamino-map';
+import {createFlagSites,nearStart} from '../src/game/challenge.ts';
+import {createStartSites} from '../src/game/start-sites.ts';
+import * as pc from 'playcanvas';
+import {createTownTraffic,planTraffic,trafficSlots} from '../src/physics/town-traffic.ts';
+import {TRAFFIC_OPTIONS} from '../src/game/traffic-settings.ts';
+
+const map:MinaminoMap=JSON.parse(readFileSync(new URL('../public/maps/minamino.json',import.meta.url),'utf8'));
+const slots=trafficSlots(map.roads);
+
+test('all town circuits follow connected roads in the shipped map',()=>{
+  assert.equal(new Set(slots.map(s=>s.lane)).size,16);
+  assert.ok(slots.every(s=>Number.isFinite(s.x+s.z+s.yaw)));
+});
+
+test('each traffic level leaves space around the driver and between cars',()=>{
+  for(const {count} of TRAFFIC_OPTIONS){
+    const cars=planTraffic(slots,{x:0,z:0},count);
+    assert.equal(cars.length,count);
+    for(const [i,car] of cars.entries()){
+      assert.ok(Math.hypot(car.x,car.z)>=36);
+      assert.ok(cars.slice(0,i).every(p=>Math.hypot(p.x-car.x,p.z-car.z)>=18));
+    }
+  }
+});
+
+test('normal traffic places cars near every eligible starting point',()=>{
+  const flags=createFlagSites(map);
+  const sites=createStartSites(map,map.buildings.map(([x,z,w,d])=>({home:{x,z},radius:Math.hypot(w,d)/2})))
+    .filter(start=>flags.some(site=>nearStart(site,start)));
+  assert.ok(sites.length>0);
+  for(const start of sites){
+    const cars=planTraffic(slots,start,150);
+    assert.equal(cars.length,150);
+    assert.ok(cars.some(p=>Math.hypot(p.x-start.x,p.z-start.z)<=100),JSON.stringify(start));
+  }
+});
+
+test('only offscreen cars can replenish a sparse area and the fleet size stays fixed',()=>{
+  const resets:pc.Vec3[]=[];
+  const fleet=createTownTraffic(map.roads,({x,z})=>{
+    const home=new pc.Vec3(x,0,z);
+    const entity={enabled:true,getPosition:()=>home,forward:pc.Vec3.FORWARD,up:pc.Vec3.UP,
+      rigidbody:{linearVelocity:pc.Vec3.ZERO}} as pc.Entity;
+    return {entity,home,drive(){},hide(){entity.enabled=false;},
+      reset(x,z){entity.enabled=true;home.set(x,0,z);resets.push(home.clone());}};
+  },{x:0,z:0},150);
+  const player=new pc.Vec3(1500,0,530);
+  fleet.update(1,player,()=>true);
+  assert.equal(resets.length,0);
+  fleet.update(1,player,p=>Math.hypot(p.x-player.x,p.z-player.z)<200);
+  assert.equal(resets.length,0);
+  fleet.update(1,player,()=>false);
+  assert.equal(resets.length,1);
+  assert.ok(resets[0].distance(player)>=85&&resets[0].distance(player)<=180);
+  assert.equal(fleet.inspect().length,150);
+  fleet.configure(player,50);
+  assert.equal(fleet.inspect().length,50);
+  fleet.configure(player,200);
+  assert.equal(fleet.inspect().length,200);
+});
