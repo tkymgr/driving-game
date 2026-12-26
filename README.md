@@ -79,7 +79,22 @@ python3 scripts/prepare-elevation.py /tmp/game-dem
 
 自車で家や街の小物、ほかの車に勢いよくぶつかると、カラフルな破片が飛び散ります。ぶつけた物はプレイ中の約10秒後に元の場所へ戻ります。その場所に自車が重なっている間は、離れるまで復帰を待ちます。
 
-道路・建物のデータは2026-12-25に取得したOpenStreetMapのスナップショットです。起点・旗・周回車の計画には起動時の地図を使い、走行中は `public/maps/tiles/{x}_{z}.json` を読み込みます。各軸の区画番号は−10〜9で、西が+x、北が+zです。再生成には `scripts/` の地図生成スクリプトが出力するクエリをOverpass APIで実行し、取得したJSONファイルを同じスクリプトの引数に指定します。地図データはODbL 1.0で配布します。[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+道路は2026-12-25に取得したOpenStreetMapのスナップショットです。起点・旗・周回車の計画には起動時の地図を使い、走行中は `public/maps/tiles/{x}_{z}.json` を読み込みます。各軸の区画番号は−10〜9で、西が+x、北が+zです。地図データはODbL 1.0で配布します。[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+
+建物は[国土交通省 Project PLATEAUの3D都市モデル](https://front.geospatial.jp/plateau_portal_site/)を加工しました。[利用条件](https://www.mlit.go.jp/plateau/site-policy/)に従い、元データの識別子と採用棟数を `public/maps/minamino.json` の `buildingSource.datasets` に記録しています。CityGMLのLOD1形状を上から見た最小外接矩形に近似し、高さは measuredHeight、欠損時は上下の標高差を使います。住宅の外観は従来のゲーム用モデルです。道路と重なる矩形は縮小し、それでも重なるもの、短辺3m未満、対角線200m超、外周に近すぎるものは除外します。
+
+### 建物の再生成
+
+1. [G空間情報センター](https://front.geospatial.jp/plateau_portal_site/)で、八王子・町田・日野・多摩・稲城の2025年度版、川崎の2022年度版（v4）、相模原の2024年度版のCityGML ZIPを取得し、元のファイル名で `source-assets/plateau/` に置きます。
+2. Python 3.14の仮想環境で次を実行します。既存の道路と標高を保持して、起動用地図と400区画の建物を更新します。
+
+```sh
+python3 -m pip install -r scripts/requirements-plateau.txt
+python3 scripts/prepare-minamino-map.py --keep-roads source-assets/plateau
+npm run check
+```
+
+道路も作り直す場合は、引数なしで同スクリプトを実行して表示されるクエリをOverpass APIで実行し、`--keep-roads` の位置に取得したJSONファイルを指定します。
 
 住宅・街灯・信号・標識・周回車のモデルにKenneyのCC0素材を使用しています。各パックの出典とライセンスは [モデルの同梱通知](public/models/kenney/NOTICE.txt) を参照してください。
 
