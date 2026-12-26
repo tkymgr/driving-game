@@ -1,7 +1,7 @@
 import {SPEED_OPTIONS,targetSpeed} from '../src/game/speed-settings.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {clampStick} from '../src/ui/joypad.ts';
+import {bindJoyPad,clampStick} from '../src/ui/joypad.ts';
 import {Controls} from '../src/game/controls.ts';
 import {driveFromSlide,smoothSteering,steeringFromSlide} from '../src/game/steering.ts';
 test('two fingers can steer and accelerate, and releasing one preserves the other',()=>{
@@ -88,11 +88,12 @@ test('JoyPad clamps diagonal motion and steers on the horizontal axis only',()=>
   assert.deepEqual(joypadPosition(0,0,0),{x:0,y:0,steer:0});
 });
 
-test('independent JoyPads release on cancellation, reset and disposal', async()=>{
-  const {bindJoyPad}=await import('../src/ui/joypad.ts');
+test('independent JoyPads release on cancellation, reset and disposal', ()=>{
   const lifetime=new AbortController();
   function createPad(){
+    const doc=new EventTarget();
     const target=Object.assign(new EventTarget(),{
+      ownerDocument:doc,
       classList:{add(){},remove(){}},
       getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),
       setPointerCapture(){},hasPointerCapture:()=>true,releasePointerCapture(){},
@@ -102,7 +103,8 @@ test('independent JoyPads release on cancellation, reset and disposal', async()=
     const pad=bindJoyPad(target as unknown as HTMLElement,thumb as HTMLElement,
       ({x})=>values.push(x),()=>{},lifetime.signal);
     function send(type:string,pointerId:number){
-      target.dispatchEvent(Object.assign(new Event(type),{button:0,pointerId,clientX:90,clientY:50}));
+      const receiver=type==='pointerup'||type==='pointercancel'?doc:target;
+      receiver.dispatchEvent(Object.assign(new Event(type),{button:0,pointerId,clientX:90,clientY:50}));
     }
     return {pad,send,values};
   }
@@ -117,4 +119,45 @@ test('independent JoyPads release on cancellation, reset and disposal', async()=
   lifetime.abort();
   b.send('pointerdown',4);
   assert.deepEqual(b.values,[30,0,30,0]);
+});
+
+test('JoyPad recovers when the browser misses pointer release events',()=>{
+  const lifetime=new AbortController();
+  const doc=new EventTarget();
+  let captured:number|null=null;
+  const thumb={offsetWidth:30,style:{}};
+  const base=Object.assign(new EventTarget(),{
+    ownerDocument:doc,
+    contains:(element:unknown)=>element===thumb,
+    classList:{add(){},remove(){}},
+    getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),
+    setPointerCapture(id:number){captured=id},
+    hasPointerCapture(id:number){return captured===id},
+    releasePointerCapture(){captured=null},
+  });
+  const moves:number[]=[];
+  bindJoyPad(base as unknown as HTMLElement,thumb as HTMLElement,
+    ({y})=>moves.push(y),()=>{},lifetime.signal);
+  function down(pointerId:number,clientY:number){
+    base.dispatchEvent(Object.assign(new Event('pointerdown'),
+      {pointerId,pointerType:'touch',button:0,clientX:50,clientY}));
+  }
+  down(1,10);
+  down(2,90); // A second finger cannot steal a live pad.
+  doc.dispatchEvent(Object.assign(new Event('touchend'),{touches:[{target:thumb}]}));
+  assert.deepEqual(moves,[-30]);
+  doc.dispatchEvent(Object.assign(new Event('touchend'),{touches:[{target:new EventTarget()}]}));
+  assert.deepEqual(moves,[-30,0]);
+  down(3,90);
+  doc.dispatchEvent(Object.assign(new Event('touchcancel'),{touches:[]}));
+  assert.deepEqual(moves,[-30,0,30,0]);
+
+  down(4,10);
+  captured=null; // No terminal event of either type reached the document.
+  down(5,90);
+  doc.dispatchEvent(Object.assign(new Event('pointerup'),{pointerId:4}));
+  assert.deepEqual(moves.slice(-3),[-30,0,30]);
+  doc.dispatchEvent(Object.assign(new Event('pointerup'),{pointerId:5}));
+  assert.equal(moves.at(-1),0);
+  lifetime.abort();
 });
