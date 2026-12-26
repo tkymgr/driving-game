@@ -10,6 +10,17 @@
   font-variant-numeric:tabular-nums;letter-spacing:.4px;
 }
 
+/* A long press or a slide across the speed display must stay a driving gesture. */
+.playground:not(.showcase) {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  touch-action:none;
+}
+.playground:not(.showcase) .driving-hud * {
+  -webkit-user-select:none;
+  user-select:none;
+}
 .joypad {
   grid-column:1;grid-row:1;justify-self:start;pointer-events:auto;
   position:relative;display:grid;place-items:center;
