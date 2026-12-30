@@ -110,3 +110,25 @@ test('distant traffic sleeps offscreen and resumes without a reset or resurrecti
   assert.equal(cars.filter(c=>c.entity.enabled).length,50);
   assert.equal(fleet.inspect().length,50);
 });
+
+test('stalled cars wait until both ends of the recovery are offscreen',()=>{
+  const player=new pc.Vec3(0,0,0);
+  const [first]=planTraffic(slots,player,200);
+  const target=first.lane.pose(first.progress+14);
+  const resets:pc.Vec3[]=[];
+  const fleet=createTownTraffic(map.roads,({x,z},index)=>{
+    const home=new pc.Vec3(x,0,z);
+    const entity={enabled:true,getPosition:()=>home,forward:pc.Vec3.FORWARD,up:pc.Vec3.UP,
+      rigidbody:{linearVelocity:index===0?pc.Vec3.ZERO:pc.Vec3.FORWARD}} as pc.Entity;
+    return {entity,home,drive(){},resume(){entity.enabled=true;},hide(){entity.enabled=false;},
+      reset(x,z){if(index===0)resets.push(new pc.Vec3(x,0,z));}};
+  },player,200);
+  const near=(point:{x:number;z:number})=>(p:{x:number;z:number})=>Math.hypot(p.x-point.x,p.z-point.z)<1;
+  for(let i=0;i<370;i++)fleet.update(1/60,player,near(target));
+  assert.equal(resets.length,0,'a car must not appear in view');
+  fleet.update(1/60,player,near(first));
+  assert.equal(resets.length,0,'a car must not disappear from view');
+  fleet.update(1/60,player,()=>false);
+  assert.equal(resets.length,1);
+  assert.ok(near(target)(resets[0]));
+});

@@ -223,10 +223,11 @@ export function createTownTraffic(roads:Road[],createVehicle:VehicleFactory,play
           if(ahead>0&&ahead<gap&&Math.abs(dx*fz-dz*fx)<1.9)gap=ahead;
         }
         item.stalled=(speed<.45&&gap>8)||car.entity.up.y<.2||located.distance>11?item.stalled+dt:0;
-        if(item.stalled>6&&Math.hypot(p.x-player.x,p.z-player.z)>28){
-          const next=item.progress+14,{x,z,yaw}=lane.pose(next);
-          if(Math.hypot(x-player.x,z-player.z)>28&&!positions.some(q=>Math.hypot(x-q.x,z-q.z)<6)){
-            item.progress=next;item.stalled=0;car.reset(x,z,yaw);continue;
+        // A recovery must neither remove a visible car nor place one in front of the camera.
+        if(item.stalled>6&&range(p,player)>28&&!visible(p)){
+          const next=item.progress+14,pose=lane.pose(next);
+          if(range(pose,player)>28&&!visible(pose)&&!positions.some(q=>range(q,pose)<6)){
+            item.progress=next;item.stalled=0;car.reset(pose.x,pose.z,pose.yaw);continue;
           }
         }
         const target=lane.pose(item.progress+5+speed*.45);
