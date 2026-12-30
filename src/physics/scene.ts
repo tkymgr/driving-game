@@ -3,7 +3,8 @@ import {createTerrainBody} from './terrain';
 import {chooseStart,createStartSites,type StartPose} from '../game/start-sites';
 import {CAR_OPTIONS,type CarId} from '../game/car-settings';
 import * as pc from 'playcanvas';
-import Ammo from 'sync-ammo/dist/ammo.module.js';
+import type AmmoTypes from 'ammojs3';
+import {loadAmmo} from './ammo';
 import type { DriveInput } from '../game/controls';
 import {collectFlags,countRollover,createFlagSites,nearStart,newChallenge,FLAG_COUNT,type ChallengeState} from '../game/challenge';
 import {smoothSteering} from '../game/steering';
@@ -22,7 +23,7 @@ export interface DriveState {
 export async function createDriveScene(canvas:HTMLCanvasElement,previewArea:HTMLElement,map:MinaminoMap,readInput:()=>DriveInput,
   readSpeedLimit:()=>number,report:(state:DriveState)=>void,onImpact:(strength:number)=>void,
   rules:{trafficCount:TrafficCount;reportMap:ReportMap;readAccidentChance:()=>number;report:(state:ChallengeState)=>void}) {
-  Object.assign(globalThis,{Ammo});
+  const Ammo=await loadAmmo();
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false}});
   app.systems.rigidbody!.onLibraryLoaded();app.maxDeltaTime=1/30;
   app.systems.rigidbody!.gravity=new pc.Vec3(0,-16,0);
@@ -56,9 +57,10 @@ export async function createDriveScene(canvas:HTMLCanvasElement,previewArea:HTML
   }
   let heightAt:HeightAt;
   class Vehicle {
-    entity:pc.Entity;body:any;vehicle:any;tuning:any;raycaster:any;
+    entity:pc.Entity;body:AmmoTypes.btRigidBody;vehicle:AmmoTypes.btRaycastVehicle;
+    tuning:AmmoTypes.btVehicleTuning;raycaster:AmmoTypes.btDefaultVehicleRaycaster;
     home:pc.Vec3;homeYaw:number;
-    allocated:any[]=[];steer=0;
+    allocated:AmmoTypes.btVector3[]=[];steer=0;
     constructor(name:string,x:number,z:number,yaw:number,model:pc.Entity,isPlayer=false){
       this.home=new pc.Vec3(x,heightAt(x,z)+1.55,z);this.homeYaw=yaw;
       this.entity=new pc.Entity(name);app.root.addChild(this.entity);this.entity.setPosition(x,heightAt(x,z)+1.55,z);this.entity.setEulerAngles(0,yaw,0);
@@ -114,15 +116,18 @@ export async function createDriveScene(canvas:HTMLCanvasElement,previewArea:HTML
       }
     }
     hide(){
+      if(!this.entity.enabled)return;
       app.systems.rigidbody!.dynamicsWorld.removeAction(this.vehicle);
       this.entity.enabled=false;
     }
+    resume(){
+      if(this.entity.enabled)return;
+      this.entity.enabled=true;
+      app.systems.rigidbody!.dynamicsWorld.addAction(this.vehicle);
+      this.body.setActivationState(4);
+    }
     reset(x=this.home.x,z=this.home.z,yaw=this.homeYaw){
-      if(!this.entity.enabled){
-        this.entity.enabled=true;
-        app.systems.rigidbody!.dynamicsWorld.addAction(this.vehicle);
-        this.body.setActivationState(4);
-      }
+      this.resume();
       this.entity.rigidbody!.teleport(x,heightAt(x,z)+1.55,z,0,yaw,0);
       this.entity.rigidbody!.linearVelocity=pc.Vec3.ZERO;this.entity.rigidbody!.angularVelocity=pc.Vec3.ZERO;
       this.body.clearForces();this.vehicle.resetSuspension();this.steer=0;
@@ -148,7 +153,7 @@ export async function createDriveScene(canvas:HTMLCanvasElement,previewArea:HTML
     sun.setEulerAngles(52,32,0);app.root.addChild(sun);
     const [minX,minZ,maxX,maxZ]=map.bounds;
     heightAt=elevation.heightAt;
-    removeGround=createTerrainBody(app,elevation);
+    removeGround=createTerrainBody(app.systems.rigidbody!.dynamicsWorld,Ammo,elevation);
     const bursts=createImpactBursts(app.root,[colors.yellow,colors.orange,colors.pink,colors.blue,colors.mint,colors.white],heightAt);
     // The perimeter colliders extend above the highest point. Visible rails are streamed.
     for(const side of [-1,1])for(const alongX of [true,false]){

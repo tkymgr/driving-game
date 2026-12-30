@@ -45,7 +45,7 @@ test('only offscreen cars can replenish a sparse area and the fleet size stays f
     const home=new pc.Vec3(x,0,z);
     const entity={enabled:true,getPosition:()=>home,forward:pc.Vec3.FORWARD,up:pc.Vec3.UP,
       rigidbody:{linearVelocity:pc.Vec3.ZERO}} as pc.Entity;
-    return {entity,home,drive(){},hide(){entity.enabled=false;},
+    return {entity,home,drive(){},resume(){entity.enabled=true;},hide(){entity.enabled=false;},
       reset(x,z){entity.enabled=true;home.set(x,0,z);resets.push(home.clone());}};
   },{x:0,z:0},150);
   const player=new pc.Vec3(1500,0,530);
@@ -61,4 +61,52 @@ test('only offscreen cars can replenish a sparse area and the fleet size stays f
   assert.equal(fleet.inspect().length,50);
   fleet.configure(player,200);
   assert.equal(fleet.inspect().length,200);
+});
+
+test('distant traffic sleeps offscreen and resumes without a reset or resurrecting crashed cars',()=>{
+  const cars:{entity:pc.Entity;drives:number;resumes:number;resets:number}[]=[];
+  const fleet=createTownTraffic(map.roads,({x,z},i)=>{
+    const home=new pc.Vec3(x,0,z);
+    const entity={name:String(i),enabled:true,getPosition:()=>home,forward:pc.Vec3.FORWARD,
+      up:pc.Vec3.UP,rigidbody:{linearVelocity:pc.Vec3.ZERO}} as pc.Entity;
+    const stats={entity,drives:0,resumes:0,resets:0};
+    cars.push(stats);
+    return {entity,home,drive(){stats.drives++;},hide(){entity.enabled=false;},
+      resume(){entity.enabled=true;stats.resumes++;},
+      reset(x,z){entity.enabled=true;home.set(x,0,z);stats.resets++;}};
+  },{x:0,z:0},150);
+  const car=cars[0],origin=car.entity.getPosition().clone();
+  const step=(distance:number,onScreen=false)=>{
+    const player=origin.clone().add(new pc.Vec3(distance,0,0));
+    // Keep nearby slots visible so replenishment cannot relocate the test car.
+    fleet.update(1/60,player,p=>onScreen||Math.hypot(p.x-player.x,p.z-player.z)<200);
+  };
+  step(700,true);
+  assert.equal(car.drives,1);
+  step(700);
+  step(600);
+  assert.equal(car.entity.enabled,false);
+  assert.equal(car.drives,1);
+  assert.equal(fleet.inspect().length,150);
+  assert.equal(fleet.inspect()[0].sleeping,true);
+  step(540);
+  step(600);
+  assert.equal(car.resumes,1);
+  assert.equal(car.drives,3);
+  assert.equal(car.resets,0);
+  assert.ok(car.entity.getPosition().equals(origin));
+  step(700);
+  step(700,true);
+  assert.equal(car.resumes,2);
+  car.entity.enabled=false;
+  step(100);
+  assert.equal(car.resumes,2);
+  assert.equal(fleet.inspect().length,149);
+  fleet.restoreVehicle(car.entity);
+  assert.equal(car.resets,1);
+  step(700);
+  fleet.configure(origin,50);
+  step(100,true);
+  assert.equal(cars.filter(c=>c.entity.enabled).length,50);
+  assert.equal(fleet.inspect().length,50);
 });

@@ -138,7 +138,7 @@ export function planTraffic(slots:Slot[],player:Point,count:TrafficCount){
   return chosen;
 }
 
-type RoadVehicle={entity:pc.Entity;home:pc.Vec3;hide:()=>void;drive:(input:DriveInput,dt:number,limit:number,brakeOverLimit:boolean)=>void;reset:(x:number,z:number,yaw:number)=>void};
+type RoadVehicle={entity:pc.Entity;home:pc.Vec3;hide:()=>void;resume:()=>void;drive:(input:DriveInput,dt:number,limit:number,brakeOverLimit:boolean)=>void;reset:(x:number,z:number,yaw:number)=>void};
 type VehicleFactory=(pose:{x:number;z:number;yaw:number},index:number)=>RoadVehicle;
 
 export function createTownTraffic(roads:Road[],createVehicle:VehicleFactory,player:Point,initial:TrafficCount){
@@ -148,28 +148,33 @@ export function createTownTraffic(roads:Road[],createVehicle:VehicleFactory,play
     const slot=layout[i]??slots[i];
     const car=createVehicle(slot,i);
     if(i>=layout.length)car.hide();
-    return {slot,car,progress:slot.progress,stalled:0};
+    return {slot,car,progress:slot.progress,stalled:0,sleeping:false};
   });
   type Item=typeof traffic[number];
+  // Disabled vehicles also include crash victims and unused slots. Only sleepers may wake by distance.
+  const inFleet=({car,sleeping}:Item)=>sleeping||car.entity.enabled;
+  const sleepDistance=650,wakeDistance=550;
   let count=initial,checkIn=0;
   function spawn(item:Item,slot:Slot){
+    item.sleeping=false;
     item.slot=slot;item.progress=slot.progress;item.stalled=0;
     item.car.reset(slot.x,slot.z,slot.yaw);
     item.car.home.copy(item.car.entity.getPosition());
   }
 
   // Reuse one distant car at a time, only outside the camera and away from the player.
-  function replenish(active:Item[],positions:pc.Vec3[],player:Point,visible:(p:Point)=>boolean){
+  function replenish(player:Point,visible:(p:Point)=>boolean){
+    const fleet=traffic.filter(inFleet);
+    const positions=fleet.map(({car})=>car.entity.getPosition());
     if(positions.filter(p=>range(p,player)<200).length>=localQuota(count))return;
-    const source=positions.findIndex(p=>range(p,player)>650&&!visible(p));
+    const source=positions.findIndex(p=>range(p,player)>sleepDistance&&!visible(p));
     if(source<0)return;
     const next=slots.find(slot=>{
       const d=range(slot,player);
       return d>=85&&d<=180&&!visible(slot)&&positions.every(p=>range(p,slot)>=32);
     });
     if(next){
-      active[source].car.hide();
-      spawn(active[source],next);
+      spawn(fleet[source],next);
     }
   }
 
@@ -179,11 +184,26 @@ export function createTownTraffic(roads:Road[],createVehicle:VehicleFactory,play
       const layout=planTraffic(slots,player,count);
       traffic.forEach((item,i)=>{
         if(layout[i])spawn(item,layout[i]);
-        else if(item.car.entity.enabled)item.car.hide();
+        else {item.sleeping=false;item.car.hide();}
       });
     },
     update(dt:number,player:pc.Vec3,visible:(p:Point)=>boolean){
-      const active=traffic.filter(({car})=>car.entity.enabled);
+      // Keep a margin beyond the camera far plane and avoid toggling at a single boundary.
+      const active:Item[]=[];
+      for(const item of traffic){
+        if(!inFleet(item))continue;
+        const p=item.car.entity.getPosition(),distance=range(p,player);
+        if(item.sleeping){
+          if(distance>wakeDistance&&!visible(p))continue;
+          item.car.resume();
+          item.sleeping=false;
+        }else if(distance>sleepDistance&&!visible(p)){
+          item.car.hide();
+          item.sleeping=true;
+          continue;
+        }
+        active.push(item);
+      }
       const positions=active.map(({car})=>car.entity.getPosition());
       for(const [index,item] of active.entries()){
         const {slot:{lane},car}=item;
@@ -218,12 +238,12 @@ export function createTownTraffic(roads:Road[],createVehicle:VehicleFactory,play
         car.drive({steer:pc.math.clamp(turn*1.65,-1,1),throttle:stopping?0:1,brake:false,autoBrake:stopping},dt,limit,true);
       }
       checkIn-=dt;
-      if(checkIn<=0){checkIn=1;replenish(active,positions,player,visible);}
+      if(checkIn<=0){checkIn=1;replenish(player,visible);}
     },
     restoreVehicle(entity:pc.Entity){
       const index=traffic.findIndex(({car})=>car.entity===entity);
       if(index>=0&&index<count)spawn(traffic[index],traffic[index].slot);
     },
-    inspect:()=>traffic.filter(({car})=>car.entity.enabled).map(({car,progress})=>({name:car.entity.name,position:car.entity.getPosition().clone(),progress})),
+    inspect:()=>traffic.filter(inFleet).map(({car,progress,sleeping})=>({sleeping,name:car.entity.name,position:car.entity.getPosition().clone(),progress})),
   };
 }

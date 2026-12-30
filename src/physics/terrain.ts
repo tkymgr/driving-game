@@ -1,12 +1,11 @@
 import * as pc from 'playcanvas';
-import Ammo from 'sync-ammo/dist/ammo.module.js';
-import {SAMPLES,STEP,type Elevation,type HeightAt} from '../game/elevation';
+import type AmmoTypes from 'ammojs3';
+import type {AmmoRuntime} from './ammo';
+import {SAMPLES,STEP,type Elevation,type HeightAt} from '../game/elevation.ts';
 
-// sync-ammo exposes malloc without free. Reuse the fixed-size buffer across scenes.
-let buffer=0;
-export function createTerrainBody(app:pc.Application,{heights,min,max}:Elevation){
-  const world=app.systems.rigidbody!.dynamicsWorld;
-  buffer ||= Ammo._malloc(heights.byteLength);
+export function createTerrainBody(world:AmmoTypes.btDiscreteDynamicsWorld,Ammo:AmmoRuntime,{heights,min,max}:Elevation){
+  // Bullet references the height data until the terrain shape is destroyed.
+  const buffer=Ammo._malloc(heights.byteLength);
   if(!buffer)throw new Error('ちけいの じゅんびが できませんでした。');
   Ammo.HEAPF32.set(heights,buffer/4);
   const shape=new Ammo.btHeightfieldTerrainShape(SAMPLES,SAMPLES,buffer,1,min,max,1,Ammo.PHY_FLOAT,false);
@@ -27,6 +26,7 @@ export function createTerrainBody(app:pc.Application,{heights,min,max}:Elevation
   return ()=>{
     world.removeRigidBody(body);
     for(const object of [body,motion,shape])Ammo.destroy(object);
+    Ammo._free(buffer);
   };
 }
 
