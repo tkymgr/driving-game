@@ -123,12 +123,15 @@ python3 scripts/package-source.py  # 親フォルダーにソースZIPを作成
 | src/style.css | PC・横向き・縦向きレイアウト |
 | src/game/controls.ts | 指とキーを識別する入力状態 |
 | src/game/audio.ts | エンジン音・衝突音の合成 |
+| src/physics/ammo.ts | AmmoのWasmローダーと初期化 |
 | src/physics/scene.ts | PlayCanvas、Ammo車両、街、衝突、カメラ |
 | public/models/ | 車両と街の3Dモデル |
 | docs/CODEX_HANDOFF.md | 現状・検証・次の作業 |
 | docs/MODEL_PREPARATION.md | 軽量化の方法・ハッシュ |
 
-TypeScript 5.9.3 / PlayCanvas 2.24.0 / sync-ammo 0.1.2 / Vite 6.4.6。依存はpackage-lock.jsonに固定しています。
+TypeScript 5.9.3 / PlayCanvas 2.24.0 / ammojs3 0.0.11（ネイティブWasm版） / Vite 6.4.6。依存はpackage-lock.jsonに固定しています。
+
+AmmoのローダーとWasm本体はViteで同梱し、サービスワーカーで初回にキャッシュします。配信時には `.wasm` を `application/wasm` で返してください。
 
 自車の元モデル（各約70MB）は含めず、軽量版（各約2MB）を同梱しています。
 
